@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale-1.0">
+    <title>Guess the Number@MBTech</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔢</text></svg>">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Professional UI Theme */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0a0a0a;
+            background-image: radial-gradient(circle at top right, rgba(121, 68, 202, 0.15), transparent),
+                              radial-gradient(circle at bottom left, rgba(0, 170, 255, 0.15), transparent);
+            color: #e5e7eb;
+        }
+
+        .game-card {
+            background-color: rgba(17, 24, 39, 0.8);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease-in-out;
+        }
+
+        /* Base Button Style */
+        .btn {
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.2s ease-in-out;
+            border: 1px solid transparent;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Primary Action Button (e.g., Guess) */
+        .btn-primary {
+            background-color: #00aaff;
+            color: #ffffff;
+            border-color: #00aaff;
+        }
+        .btn-primary:hover {
+            background-color: #0099e6;
+        }
+        
+        /* Secondary/Difficulty Buttons */
+        .btn-secondary {
+            background-color: transparent;
+            color: #00aaff;
+            border-color: #00aaff;
+        }
+        .btn-secondary:hover {
+            background-color: rgba(0, 170, 255, 0.1);
+        }
+
+        /* Danger/Forfeit Button */
+        .btn-danger {
+            background-color: transparent;
+            color: #ef4444;
+            border-color: #ef4444;
+            font-size: 0.875rem; /* smaller font for less emphasis */
+        }
+        .btn-danger:hover {
+            background-color: rgba(239, 68, 68, 0.1);
+        }
+
+        /* Input Field Style */
+        .custom-input {
+            background-color: #1f2937;
+            border: 1px solid #4b5563;
+            color: #e5e7eb;
+            transition: all 0.2s ease-in-out;
+        }
+        .custom-input:focus {
+            outline: none;
+            border-color: #00aaff;
+            box-shadow: 0 0 0 3px rgba(0, 170, 255, 0.3);
+        }
+        .custom-input::placeholder {
+            color: #6b7280;
+        }
+        
+        /* Animation Classes */
+        .feedback-message {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .shake-animation {
+            animation: shake 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        /* Loader Animation */
+        .loader {
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-left-color: #00aaff;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen p-4">
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="fixed inset-0 bg-gray-900 bg-opacity-90 backdrop-blur-sm flex items-center justify-center z-50 transition-opacity duration-500 ease-out">
+        <div class="loader"></div>
+    </div>
+
+    <main class="w-full flex-grow flex items-center justify-center">
+        <div class="w-full max-w-md mx-auto rounded-2xl p-4 sm:p-6 md:p-8 game-card">
+
+            <!-- Header -->
+            <header class="text-center mb-8">
+                <h1 class="text-2xl sm:text-4xl font-bold tracking-wide text-white uppercase">Guess the Number</h1>
+                <p id="sub-title" class="text-gray-400 mt-2 text-base sm:text-lg">Select a difficulty to begin</p>
+            </header>
+
+            <!-- Difficulty Selection Screen -->
+            <div id="difficulty-screen" class="space-y-4">
+                <button onclick="startGame('easy')" class="w-full btn btn-secondary">EASY (1-50)</button>
+                <button onclick="startGame('medium')" class="w-full btn btn-secondary">MEDIUM (1-100)</button>
+                <button onclick="startGame('hard')" class="w-full btn btn-secondary">HARD (1-500)</button>
+                <button onclick="startGame('advanced')" class="w-full btn btn-secondary">ADVANCED (1-1000)</button>
+            </div>
+
+            <!-- Game Screen -->
+            <div id="game-screen" class="hidden">
+                <!-- Game Info -->
+                <div class="flex justify-between items-center gap-2 sm:gap-4 mb-6 text-sm text-center">
+                    <div>
+                        <p class="text-gray-400 uppercase text-xs tracking-wider">Attempts</p>
+                        <span id="attempts-left" class="font-bold text-lg sm:text-2xl text-white">10</span>
+                    </div>
+                    <div>
+                        <p class="text-gray-400 uppercase text-xs tracking-wider">Time Left</p>
+                        <span id="time-left" class="font-bold text-lg sm:text-2xl text-white"></span>
+                    </div>
+                    <div>
+                        <p class="text-gray-400 uppercase text-xs tracking-wider">Range</p>
+                        <span id="number-range" class="font-bold text-lg sm:text-2xl text-white">1-50</span>
+                    </div>
+                </div>
+                
+                <!-- Guess Input -->
+                <div class="flex space-x-3 mb-4">
+                    <input type="number" id="guess-input" placeholder="Enter inputs" class="w-full p-3 rounded-lg custom-input">
+                    <button id="guess-button" class="btn btn-primary">Guess</button>
+                </div>
+
+                <!-- Feedback Message -->
+                <div id="feedback-container" class="text-center h-12 flex items-center justify-center">
+                     <p id="feedback-message" class="text-lg font-semibold"></p>
+                </div>
+
+                <!-- Previous Guesses -->
+                <div class="mt-4">
+                    <h3 class="text-center text-gray-400 mb-2 uppercase text-xs tracking-wider">Previous Guesses</h3>
+                    <div id="previous-guesses" class="min-h-[48px] bg-black bg-opacity-40 p-3 rounded-lg flex flex-wrap gap-2 justify-center items-center">
+                        <span class="text-gray-500">No guesses yet...</span>
+                    </div>
+                </div>
+                <button id="forfeit-button" class="mt-6 w-full btn btn-danger">Forfeit Challenge</button>
+            </div>
+
+            <!-- End Game Screen -->
+            <div id="end-screen" class="hidden text-center py-4 sm:py-8">
+                 <h2 id="end-message-title" class="text-3xl sm:text-4xl font-bold mb-3"></h2>
+                 <p id="end-message-subtitle" class="text-gray-300 mb-6 text-base sm:text-lg"></p>
+                 
+                 <!-- Score Display -->
+                <div id="score-container" class="hidden my-6">
+                    <p class="text-gray-400 uppercase text-sm tracking-wider">Your Score</p>
+                    <p id="final-score" class="text-4xl sm:text-5xl font-bold text-cyan-400 my-2">0</p>
+                    <p class="text-gray-400">Session High Score: <span id="high-score" class="font-semibold text-white">0</span></p>
+                </div>
+
+                 <button id="play-again-button" class="mt-4 w-full btn btn-secondary">Play Again</button>
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="w-full py-4 text-center text-gray-500 text-sm opacity-75">
+        <a href="#" class="inline-flex items-center gap-2 hover:text-gray-300 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+              <path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+            <span>Guess with MBTech.</span>
+        </a>
+    </footer>
+
+    <script>
+        // DOM Elements
+        const difficultyScreen = document.getElementById('difficulty-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+
+        const subTitle = document.getElementById('sub-title');
+        const attemptsLeftEl = document.getElementById('attempts-left');
+        const numberRangeEl = document.getElementById('number-range');
+        const timeLeftEl = document.getElementById('time-left');
+        const guessInput = document.getElementById('guess-input');
+        const guessButton = document.getElementById('guess-button');
+        const feedbackContainer = document.getElementById('feedback-container');
+        const feedbackMessageEl = document.getElementById('feedback-message');
+        const previousGuessesEl = document.getElementById('previous-guesses');
+        
+        const endMessageTitle = document.getElementById('end-message-title');
+        const endMessageSubtitle = document.getElementById('end-message-subtitle');
+        const playAgainButton = document.getElementById('play-again-button');
+        const forfeitButton = document.getElementById('forfeit-button');
+        
+        const scoreContainer = document.getElementById('score-container');
+        const finalScoreEl = document.getElementById('final-score');
+        const highScoreEl = document.getElementById('high-score');
+
+        // Game State
+        let secretNumber;
+        let maxNumber;
+        let totalAttempts;
+        let remainingAttempts;
+        let timeLeft;
+        let timerInterval;
+        let previousGuesses = [];
+        let gameActive = false;
+        let currentDifficulty = '';
+        let advancedWrongStreak = 0;
+        let score = 0;
+        let highScore = 0;
+
+        const difficultySettings = {
+            easy: { max: 50, attempts: 20, time: 70, multiplier: 1 },
+            medium: { max: 100, attempts: 15, time: 45, multiplier: 2 },
+            hard: { max: 500, attempts: 8, time: 30, multiplier: 3 },
+            advanced: { max: 1000, attempts: 5, time: 25, multiplier: 5 }
+        };
+
+        // --- Game Logic ---
+
+        function startGame(difficulty) {
+            currentDifficulty = difficulty;
+            const settings = difficultySettings[difficulty];
+            maxNumber = settings.max;
+            totalAttempts = settings.attempts;
+            remainingAttempts = totalAttempts;
+            timeLeft = settings.time;
+            secretNumber = Math.floor(Math.random() * maxNumber) + 1;
+            previousGuesses = [];
+            gameActive = true;
+            advancedWrongStreak = 0;
+            score = 0;
+
+            // Update UI for game start
+            subTitle.textContent = `I'm thinking of a number...`;
+            attemptsLeftEl.textContent = remainingAttempts;
+            numberRangeEl.textContent = `1-${maxNumber}`;
+            timeLeftEl.textContent = `${timeLeft}s`;
+            guessInput.value = '';
+            feedbackMessageEl.textContent = '';
+            previousGuessesEl.innerHTML = '<span class="text-gray-500">No guesses yet...</span>';
+            
+            // Switch screens
+            difficultyScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            guessInput.focus();
+
+            // Start timer
+            clearInterval(timerInterval); // Clear any existing timer
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function handleGuess() {
+            if (!gameActive) return;
+
+            const userGuess = parseInt(guessInput.value);
+
+            // --- Input Validation ---
+            if (isNaN(userGuess) || userGuess < 1 || userGuess > maxNumber) {
+                displayFeedback("Please enter a valid number within the range.", "text-yellow-400", true);
+                return;
+            }
+            
+            if (previousGuesses.includes(userGuess)) {
+                 displayFeedback("You've already guessed that number!", "text-yellow-400", true);
+                 guessInput.value = '';
+                 return;
+            }
+
+            // --- Process Guess ---
+            remainingAttempts--;
+            previousGuesses.push(userGuess);
+            updatePreviousGuesses();
+            
+            if (userGuess === secretNumber) {
+                winGame();
+            } else if (userGuess < secretNumber) {
+                displayFeedback("Too low! Aim higher.", "text-cyan-400");
+                handleWrongGuess();
+            } else {
+                displayFeedback("Too high! Try a smaller number.", "text-orange-400");
+                handleWrongGuess();
+            }
+            
+            attemptsLeftEl.textContent = remainingAttempts;
+            guessInput.value = '';
+            guessInput.focus();
+            
+            if (remainingAttempts === 0 && gameActive) {
+                loseGame("attempts");
+            }
+        }
+        
+        function handleWrongGuess() {
+             if (currentDifficulty === 'advanced') {
+                advancedWrongStreak++;
+                if (advancedWrongStreak === 3) {
+                    secretNumber = Math.floor(Math.random() * maxNumber) + 1;
+                    advancedWrongStreak = 0;
+                    displayFeedback("The target has shifted... A new number is set!", "text-red-500", true);
+                }
+            }
+        }
+
+        function winGame() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            calculateScore();
+            showEndScreen(true);
+        }
+
+        function loseGame(reason) {
+            gameActive = false;
+            clearInterval(timerInterval);
+            showEndScreen(false, reason);
+        }
+        
+        function resetGame() {
+            gameScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            difficultyScreen.classList.remove('hidden');
+            scoreContainer.classList.add('hidden');
+            subTitle.textContent = "Select a difficulty to begin";
+            clearInterval(timerInterval);
+        }
+
+        function forfeitChallenge() {
+            if (!gameActive) return;
+            loseGame("forfeit");
+        }
+
+        function calculateScore() {
+            const multiplier = difficultySettings[currentDifficulty].multiplier;
+            score = (remainingAttempts * 10) + timeLeft + multiplier;
+            if (score > highScore) {
+                highScore = score;
+            }
+        }
+
+        function updateTimer() {
+            timeLeft--;
+            timeLeftEl.textContent = `${timeLeft}s`;
+            if (timeLeft <= 0) {
+                loseGame("time");
+            }
+        }
+
+        // --- UI Updates ---
+
+        function displayFeedback(message, colorClass, shake = false) {
+            feedbackMessageEl.textContent = message;
+            feedbackMessageEl.className = `text-lg font-semibold feedback-message ${colorClass}`;
+            if (shake) {
+                feedbackContainer.classList.add('shake-animation');
+                setTimeout(() => feedbackContainer.classList.remove('shake-animation'), 500);
+            }
+        }
+
+        function updatePreviousGuesses() {
+            previousGuessesEl.innerHTML = '';
+            previousGuesses.forEach(guess => {
+                const guessEl = document.createElement('span');
+                guessEl.className = 'px-3 py-1 bg-gray-700 text-white rounded-full text-sm font-medium';
+                guessEl.textContent = guess;
+                previousGuessesEl.appendChild(guessEl);
+            });
+        }
+        
+        function showEndScreen(didWin, reason = '') {
+            gameScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            
+            if(didWin) {
+                endMessageTitle.textContent = "Congratulations";
+                endMessageTitle.className = "text-3xl sm:text-4xl font-bold mb-3 text-green-400";
+                endMessageSubtitle.textContent = `You guessed the number ${secretNumber} correctly in ${totalAttempts - remainingAttempts} guesses!`;
+                finalScoreEl.textContent = score;
+                highScoreEl.textContent = highScore;
+                scoreContainer.classList.remove('hidden');
+            } else {
+                scoreContainer.classList.add('hidden');
+                endMessageTitle.className = "text-3xl sm:text-4xl font-bold mb-3 text-red-500";
+                let subtitleText = `The secret number was ${secretNumber}.`;
+
+                switch (reason) {
+                    case "time":
+                        endMessageTitle.textContent = "Time's Up!";
+                        endMessageSubtitle.textContent = `You ran out of time. ${subtitleText}`;
+                        break;
+                    case "forfeit":
+                        endMessageTitle.textContent = "Challenge Forfeited";
+                        endMessageSubtitle.textContent = `Sometimes it's best to retreat. ${subtitleText}`;
+                        break;
+                    case "attempts":
+                    default:
+                        endMessageTitle.textContent = "Game Over";
+                        endMessageSubtitle.textContent = `You've run out of attempts. ${subtitleText}`;
+                        break;
+                }
+            }
+        }
+
+
+        // --- Event Listeners ---
+        guessButton.addEventListener('click', handleGuess);
+        guessInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                handleGuess();
+            }
+        });
+        playAgainButton.addEventListener('click', resetGame);
+        forfeitButton.addEventListener('click', forfeitChallenge);
+
+        // --- Loading Screen Logic ---
+        window.addEventListener('load', () => {
+            const loadingScreen = document.getElementById('loading-screen');
+            // Use a short timeout to ensure assets are fully ready and avoid flickering
+            setTimeout(() => {
+                loadingScreen.style.opacity = '0';
+                // Hide the loader from the DOM after the transition ends
+                setTimeout(() => {
+                    loadingScreen.classList.add('hidden');
+                }, 500); // This should match the duration-500 class
+            }, 500);
+        });
+
+    </script>
+</body>
+</html>
+
